@@ -44,11 +44,12 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 14px;
-  background: rgba(17, 24, 39, 0.85);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 16px 20px;
-  backdrop-filter: blur(10px);
+  background: linear-gradient(135deg, rgba(17, 24, 39, 0.92), rgba(23, 37, 84, 0.65));
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  border-radius: 16px;
+  padding: 16px 22px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
 
 .brand {
@@ -227,10 +228,11 @@ body {
 
 /* Parking Lot Visual Diagram */
 .parking-lot-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 20px;
+  background: linear-gradient(180deg, rgba(17, 24, 39, 0.95) 0%, rgba(11, 17, 32, 0.98) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
 }
 
 .section-header {
@@ -852,28 +854,31 @@ body {
 
 .slot-btn {
   width: 100%;
-  padding: 7px 10px;
-  border-radius: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
   border: none;
   font-weight: 700;
   font-size: 0.78rem;
   cursor: pointer;
-  transition: opacity 0.2s, transform 0.15s;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
 .slot-btn:hover {
-  opacity: 0.92;
+  filter: brightness(1.12);
+  transform: translateY(-1px);
 }
 
 .slot-btn-park {
-  background: rgba(34, 197, 94, 0.22);
-  color: #86efac;
-  border: 1px solid rgba(34, 197, 94, 0.5);
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.28), rgba(16, 185, 129, 0.16));
+  color: #bbf7d0;
+  border: 1px solid rgba(74, 222, 128, 0.55);
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.16);
 }
 
 .slot-btn-pay {
-  background: linear-gradient(135deg, #2563eb, #0284c7);
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
   color: #fff;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
 }
 
 /* Bottom Grid */
@@ -884,10 +889,11 @@ body {
 }
 
 .panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 18px;
+  background: linear-gradient(180deg, rgba(17, 24, 39, 0.95), rgba(15, 23, 42, 0.9));
+  border: 1px solid rgba(71, 85, 105, 0.65);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
 }
 
 .panel h3 {
