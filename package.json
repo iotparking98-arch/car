@@ -1,0 +1,11 @@
+{
+  "name": "smart-car-parking-iot",
+  "version": "1.0.0",
+  "description": "IoT Smart Car Parking System with 8 IR Sensors, Ultrasonic Entry Gate, Live Timers, and Razorpay Exit Payment",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": ["iot", "smart-parking", "razorpay", "esp32", "ir-sensor", "ultrasonic"],
+  "license": "MIT"
+}
