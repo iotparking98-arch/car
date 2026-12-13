@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartPark IoT — 8-Slot Automated Parking & Razorpay System</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+</head>
+<body>
+  <!-- ==================== PUBLIC LANDING PAGE ==================== -->
+  <div id="landingPage" class="landing-page">
+    <nav class="landing-nav">
+      <div class="brand">
+        <div class="brand-icon">P</div>
+        <div>
+          <h1>SmartPark IoT</h1>
+          <p class="subtitle">Automated Smart Parking System</p>
+        </div>
+      </div>
+      <div class="landing-nav-links">
+        <a href="#featuresSection">Features</a>
+        <a href="#tariffSection">Tariff Rates</a>
+        <button id="btnOpenDriverLogin" class="btn btn-secondary">🚗 Driver Login</button>
+        <button id="btnOpenAdminLogin" class="btn btn-primary">🛡 Admin Login</button>
+      </div>
+    </nav>
+
+    <section class="hero-section">
+      <div class="hero-content">
+        <div class="hero-pill">⚡ ESP32 IoT • 8 IR Sensors • Razorpay Exit</div>
+        <h2>Smart, Contactless <span class="gradient-text">Automated Car Parking</span></h2>
+        <p class="hero-desc">
+          Real-time 4×4 slot detection using 8 IR sensors, automated ultrasonic (&lt;30 cm) entry gate control, live duration billing by vehicle category, and instant Razorpay checkout at the exit barrier.
+        </p>
+        <div class="hero-cta">
+          <button id="btnHeroDriver" class="btn btn-primary btn-lg">🚗 Open Driver Portal</button>
+          <button id="btnHeroAdmin" class="btn btn-secondary btn-lg">🛡 Admin Control Center</button>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat"><strong>8 Bays</strong><span>4×4 IR Monitored</span></div>
+          <div class="hero-stat"><strong>&lt; 30 cm</strong><span>Ultrasonic Gate</span></div>
+          <div class="hero-stat"><strong>Razorpay</strong><span>Instant Exit Pay</span></div>
+        </div>
+      </div>
+      <div class="hero-media">
+        <img src="/images/hero-parking.jpg" alt="SmartPark IoT Automated Parking Facility" class="hero-img" />
+      </div>
+    </section>
+
+    <section id="featuresSection" class="features-section">
+      <div class="features-media">
+        <img src="/images/iot-sensors.jpg" alt="IoT Ultrasonic and IR Sensor Architecture" class="feature-img" />
+      </div>
+      <div class="features-list">
+        <span class="section-tag">HOW IT WORKS</span>
+        <h3>End-to-End IoT Automation Loop</h3>
+        <div class="feature-cards">
+          <div class="feature-card">
+            <span class="fc-icon">📡</span>
+            <div>
+              <h4>Ultrasonic Inlet (&lt;30 cm)</h4>
+              <p>Detects arriving vehicles automatically and opens the entry registration popup only when a bay is free.</p>
+            </div>
+          </div>
+          <div class="feature-card">
+            <span class="fc-icon">🟢</span>
+            <div>
+              <h4>8 IR Sensors (4×4 Live Map)</h4>
+              <p>Green for unoccupied, Red for occupied — live animations and automatic parking timer start.</p>
+            </div>
+          </div>
+          <div class="feature-card">
+            <span class="fc-icon">💳</span>
+            <div>
+              <h4>Razorpay Automated Exit</h4>
+              <p>Calculates slab-based fare by vehicle type; the exit servo raises only after payment succeeds.</p>
+            </div>
+          </div>
+          <div class="feature-card">
+            <span class="fc-icon">🔔</span>
+            <div>
+              <h4>Multi-Tone Audio &amp; Buzzer</h4>
+              <p>Synchronized ESP32 hardware buzzer &amp; web audio alerts for entry, parking, full lot, and exit.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tariffSection" class="landing-tariff-section">
+      <div class="landing-section-head">
+        <span class="section-tag">PRICING &amp; PASSES</span>
+        <h3>💰 Parking Tariff &amp; Monthly Pass Rates</h3>
+        <p class="subtitle">Transparent slab-based pricing by vehicle category</p>
+      </div>
+      <div class="tariff-table-wrap">
+        <table class="tariff-table">
+          <thead>
+            <tr>
+              <th>Vehicle Type</th>
+              <th>0 – 2 Hrs</th>
+              <th>2 – 6 Hrs</th>
+              <th>6 – 12 Hrs</th>
+              <th>12 – 24 Hrs</th>
+              <th>Monthly Pass</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><div class="veh-cell"><span class="veh-icon">🚲</span><span>Bicycle</span></div></td>
+              <td><span class="price-pill">₹5</span></td>
+              <td><span class="price-pill">₹10</span></td>
+              <td><span class="price-pill">₹15</span></td>
+              <td><span class="price-pill">₹30</span></td>
+              <td><span class="pass-pill">₹200 – ₹300</span></td>
+            </tr>
+            <tr>
+              <td><div class="veh-cell"><span class="veh-icon">🏍️</span><span>Two-Wheeler</span></div></td>
+              <td><span class="price-pill">₹10</span></td>
+              <td><span class="price-pill">₹15</span></td>
+              <td><span class="price-pill">₹20</span></td>
+              <td><span class="price-pill">₹40</span></td>
+              <td><span class="pass-pill">₹360 – ₹600</span></td>
+            </tr>
+            <tr>
+              <td><div class="veh-cell"><span class="veh-icon">🛺</span><span>Auto / E-Rickshaw</span></div></td>
+              <td><span class="price-pill">₹10</span></td>
+              <td><span class="price-pill">₹15</span></td>
+              <td><span class="price-pill">₹20</span></td>
+              <td><span class="price-pill">₹40</span></td>
+              <td><span class="pass-pill">₹720 – ₹1,000</span></td>
+            </tr>
+            <tr class="tariff-row-featured">
+              <td><div class="veh-cell"><span class="veh-icon">🚗</span><span>Car / Private Taxi</span><span class="popular-tag">Popular</span></div></td>
+              <td><span class="price-pill">₹20</span></td>
+              <td><span class="price-pill">₹30</span></td>
+              <td><span class="price-pill">₹40</span></td>
+              <td><span class="price-pill">₹80 – ₹180</span></td>
+              <td><span class="pass-pill">₹1,500 – ₹2,000</span></td>
+            </tr>
+            <tr>
+              <td><div class="veh-cell"><span class="veh-icon">🚐</span><span>Commercial Van / Tempo</span></div></td>
+              <td><span class="price-pill">₹50</span></td>
+              <td><span class="price-pill">₹75</span></td>
+              <td><span class="price-pill">₹100</span></td>
+              <td><span class="price-pill">₹200</span></td>
+              <td><span class="pass-pill">₹5,000</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="landing-footer">
+      <span>SmartPark IoT • Automated 8-Slot Parking &amp; Razorpay Gate System</span>
+    </footer>
+  </div>
+
+  <!-- ==================== AUTHENTICATED APP SHELL ==================== -->
+  <div id="appShell" class="app-shell hidden">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">P</div>
+        <div>
+          <h1>SmartPark IoT</h1>
+          <p class="subtitle">8 IR Sensors (4×4) • Ultrasonic Inlet (&lt;30cm) • Servo Gates • Razorpay Exit</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="roleBadge" class="role-badge hidden"></span>
+        <button id="btnAdminNewEntry" class="btn btn-primary admin-only">🚗 New Car Entry</button>
+        <button id="btnSimUltrasonic" class="btn btn-secondary admin-only">
+          <span class="pulse-dot"></span> Simulate Inlet (&lt;30cm)
+        </button>
+        <button id="btnSoundToggle" class="btn btn-secondary" title="Toggle Website Buzzer">🔊 Sound: ON</button>
+        <button id="btnTariff" class="btn btn-secondary">💰 Tariff Rates</button>
+        <button id="btnSettings" class="btn btn-secondary admin-only">⚙ Settings</button>
+        <button id="btnReset" class="btn btn-ghost admin-only">↺ Reset Lot</button>
+        <button id="btnLogout" class="btn btn-ghost hidden">Logout</button>
+      </div>
+    </header>
+
+    <!-- ==================== USER / DRIVER PORTAL ==================== -->
+    <main id="userDashboard" class="user-only hidden">
+      <section class="user-hero-grid">
+        <div class="panel user-status-panel" id="userStatusPanel">
+          <div class="user-status-top">
+            <div>
+              <span class="kpi-label">My Vehicle</span>
+              <h2 id="userPlateTitle" class="user-plate-title">—</h2>
+            </div>
+            <span id="userParkBadge" class="user-park-badge">Checking...</span>
+          </div>
+
+          <div id="userParkedDetails" class="user-parked-details hidden">
+            <div class="user-metrics">
+              <div class="user-metric">
+                <span class="kpi-label">Assigned Slot</span>
+                <strong id="userSlotName" class="text-blue">—</strong>
+              </div>
+              <div class="user-metric">
+                <span class="kpi-label">Vehicle Type</span>
+                <strong id="userVehicleType">—</strong>
+              </div>
+              <div class="user-metric">
+                <span class="kpi-label">Parked Duration</span>
+                <strong id="userTimer" class="text-red">00:00</strong>
+              </div>
+              <div class="user-metric">
+                <span class="kpi-label">Current Fee</span>
+                <strong id="userFee" class="text-amber">₹0</strong>
+              </div>
+            </div>
+            <button id="btnUserPayExit" class="btn btn-primary full-width">
+              💳 Pay via Razorpay &amp; Open Exit Gate
+            </button>
+          </div>
+
+          <div id="userNotParkedDetails" class="user-not-parked">
+            <p class="help-text" id="userAvailabilityText">Checking available slots...</p>
+            <div class="user-entry-actions">
+              <button id="btnUserEnter" class="btn btn-primary">
+                🚗 Enter Parking Lot
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel user-map-panel">
+          <div class="section-header">
+            <h3>🅿️ Parking Availability &amp; My Slot (4×4)</h3>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dot-blue"></span> Your Car</span>
+              <span class="legend-item"><span class="dot dot-green"></span> Available</span>
+              <span class="legend-item"><span class="dot dot-red"></span> Occupied</span>
+            </div>
+          </div>
+          <div class="user-slots-grid" id="userSlotsGrid"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header-row">
+          <h3>🧾 My Payment Receipts</h3>
+          <span id="userRecordCount" class="badge-count">0 receipts</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Slot</th>
+                <th>Vehicle Type</th>
+                <th>Duration</th>
+                <th>Amount Paid</th>
+                <th>Razorpay ID</th>
+                <th>Exit Time</th>
+              </tr>
+            </thead>
+            <tbody id="userRecordsBody">
+              <tr><td colspan="6" class="empty-row">No receipts for your vehicle yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== ADMIN CONTROL CENTER ==================== -->
+    <main id="adminDashboard" class="admin-only">
+
+    <!-- KPI Strip -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Available Slots</span>
+        <strong id="kpiFree" class="kpi-value text-green">8 / 8</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Occupied Slots</span>
+        <strong id="kpiOccupied" class="kpi-value text-red">0 / 8</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Ultrasonic Sensor</span>
+        <strong id="kpiUltrasonic" class="kpi-value">120 cm</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Entry / Exit Servo</span>
+        <strong id="kpiServos" class="kpi-value">CLOSED / CLOSED</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total Revenue</span>
+        <strong id="kpiRevenue" class="kpi-value text-amber">₹0</strong>
+      </div>
+    </section>
+
+    <!-- Incoming Car Banner (shown after entry is recorded, while waiting to park) -->
+    <div id="incomingBanner" class="incoming-banner hidden">
+      <div>
+        <strong>🚗 Entry Approved:</strong>
+        <span id="incomingCarText"></span> — Entry Servo is <strong>OPEN</strong>. Click any <span class="text-green">GREEN</span> slot below (or trigger its IR sensor) to park &amp; start timer!
+      </div>
+      <button id="btnCloseEntryServo" class="btn btn-sm btn-secondary">Close Entry Gate</button>
+    </div>
+
+    <!-- Visual Animated Parking Lot (4 & 4) -->
+    <section class="parking-lot-card">
+      <div class="section-header">
+        <h2>Live Parking Lot Diagram (8 IR Sensors — 4 &amp; 4 Layout)</h2>
+        <div class="legend">
+          <span class="legend-item"><span class="dot dot-green"></span> Unoccupied (Green)</span>
+          <span class="legend-item"><span class="dot dot-red"></span> Occupied (Red)</span>
+        </div>
+      </div>
+
+      <div class="lot-arena">
+        <!-- Entry Gate + Ultrasonic -->
+        <div class="gate-column entry-column">
+          <div class="sensor-box" id="ultrasonicBox">
+            <div class="sensor-title">ULTRASONIC INLET</div>
+            <div class="sensor-reading" id="ultrasonicBadge">120 cm</div>
+            <div class="sensor-hint">Triggers &lt; 30 cm</div>
+          </div>
+
+          <div class="servo-gate" id="entryGateVisual">
+            <div class="servo-label">ENTRY SERVO</div>
+            <div class="gate-post">
+              <div class="gate-arm" id="entryGateArm"></div>
+            </div>
+            <div class="servo-status" id="entryServoStatus">CLOSED</div>
+            <div class="gate-admin-btns admin-only">
+              <button id="btnAdminEntryOpen" class="btn-gate btn-gate-open" title="Admin: Open Entry Servo">Open</button>
+              <button id="btnAdminEntryClose" class="btn-gate btn-gate-close" title="Admin: Close Entry Servo">Close</button>
+            </div>
+            <button id="btnGateNewEntry" class="btn-gate btn-gate-entry admin-only" title="Register New Car Entry">+ Car Entry</button>
+          </div>
+        </div>
+
+        <!-- 4 + 4 Slots & Driving Lane -->
+        <div class="slots-zone">
+          <!-- Top Row: 4 IR Sensors (A1 - A4) -->
+          <div class="slots-row" id="rowTop"></div>
+
+          <!-- Central Driving Lane -->
+          <div class="driving-lane">
+            <div class="lane-arrows">➜ ➜ ➜ &nbsp; DRIVING LANE &nbsp; ➜ ➜ ➜</div>
+            <div id="entryCarRunner" class="entry-car-runner hidden">🚗</div>
+            <div id="exitCarRunner" class="exit-car-runner hidden">🚗</div>
+          </div>
+
+          <!-- Bottom Row: 4 IR Sensors (B1 - B4) -->
+          <div class="slots-row" id="rowBottom"></div>
+        </div>
+
+        <!-- Exit Gate + Razorpay -->
+        <div class="gate-column exit-column">
+          <div class="sensor-box exit-pay-box">
+            <div class="sensor-title">RAZORPAY EXIT</div>
+            <div class="sensor-reading text-amber">PAY TO OPEN</div>
+            <div class="sensor-hint">Click any Red slot</div>
+          </div>
+
+          <div class="servo-gate" id="exitGateVisual">
+            <div class="servo-label">EXIT SERVO</div>
+            <div class="gate-post">
+              <div class="gate-arm" id="exitGateArm"></div>
+            </div>
+            <div class="servo-status" id="exitServoStatus">CLOSED</div>
+            <div class="gate-admin-btns admin-only">
+              <button id="btnAdminExitOpen" class="btn-gate btn-gate-open" title="Admin: Open Exit Servo">Open</button>
+              <button id="btnAdminExitClose" class="btn-gate btn-gate-close" title="Admin: Close Exit Servo">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hardware Simulator & IoT API Panel -->
+    <section class="bottom-grid">
+      <div class="panel admin-only">
+        <h3>🎛 IoT Sensor Simulator (Test Without Hardware)</h3>
+        <div class="sim-control">
+          <label for="ultrasonicSlider">
+            Ultrasonic Distance: <strong id="sliderVal">120 cm</strong>
+            <span class="badge-inline" id="sliderStatus">Clear</span>
+          </label>
+          <input type="range" id="ultrasonicSlider" min="5" max="150" value="120" />
+          <p class="help-text">Slide below <strong>30 cm</strong> to simulate a car arriving at the inlet gate.</p>
+        </div>
+      </div>
+
+      <!-- Transaction & Parking Records -->
+      <div class="panel">
+        <div class="panel-header-row">
+          <h3>🧾 Parking &amp; Razorpay Payment Records</h3>
+          <span id="recordCount" class="badge-count">0 records</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Plate</th>
+                <th>Slot</th>
+                <th>Duration</th>
+                <th>Amount</th>
+                <th>Payment ID</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="recordsBody">
+              <tr><td colspan="6" class="empty-row">No completed exits yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    </main>
+  </div>
+
+  <!-- MODAL 1: Car Entry Popup (Ultrasonic < 30cm & Slot Available) -->
+  <div id="entryModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🚗 Car Detected at Inlet (&lt;30 cm)</h3>
+        <button class="modal-close" data-close="entryModal">✕</button>
+      </div>
+      <p class="modal-desc">Only <strong>Vehicle Number</strong> is mandatory. All other details are optional.</p>
+      <form id="entryForm">
+        <div class="form-group">
+          <label for="plateInput">Vehicle Number Plate *</label>
+          <input type="text" id="plateInput" placeholder="e.g. KA-01-AB-1234" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ownerInput">Driver / Owner Name (Optional)</label>
+            <input type="text" id="ownerInput" placeholder="Optional" />
+          </div>
+          <div class="form-group">
+            <label for="phoneInput">Phone Number (Optional)</label>
+            <input type="tel" id="phoneInput" placeholder="Optional" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="typeInput">Vehicle Type (Optional)</label>
+            <select id="typeInput">
+              <option value="Car / Private Taxi" selected>Car / Private Taxi</option>
+              <option value="Two-Wheeler">Two-Wheeler</option>
+              <option value="Auto / E-Rickshaw">Auto / E-Rickshaw</option>
+              <option value="Bicycle">Bicycle</option>
+              <option value="Commercial Van / Tempo">Commercial Van / Tempo</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="slotSelect">Assign Slot (Optional)</label>
+            <select id="slotSelect">
+              <option value="">Drive in &amp; detect via IR sensor</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close="entryModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Approve Entry &amp; Open Servo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Parking Full Popup -->
+  <div id="fullModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-danger">
+      <div class="modal-header">
+        <h3>⛔ Parking Lot Full (8 / 8 Occupied)</h3>
+        <button class="modal-close" data-close="fullModal">✕</button>
+      </div>
+      <div class="full-alert-body">
+        <div class="full-icon">🚫</div>
+        <p>All <strong>8 parking slots</strong> are currently occupied. Entry is <strong>not allowed</strong> and the Entry Servo remains <strong>CLOSED</strong>.</p>
+        <p class="help-text">Please wait until a parked vehicle completes payment and exits.</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" data-close="fullModal">Understood</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Razorpay Checkout / Exit Payment Modal -->
+  <div id="payModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>💳 Exit Gate — Razorpay Payment</h3>
+        <button class="modal-close" data-close="payModal">✕</button>
+      </div>
+      <div class="bill-summary" id="billSummary"></div>
+      <div class="razorpay-sim-box" id="razorpaySimBox">
+        <div class="rzp-brand">
+          <span class="rzp-logo">Razorpay</span>
+          <span class="rzp-mode" id="rzpModeBadge">Demo Checkout</span>
+        </div>
+        <label class="rzp-method">
+          <span>Payment Method:</span>
+          <select id="rzpMethodSelect">
+            <option value="UPI (Razorpay)">UPI / QR Code</option>
+            <option value="Card (Razorpay)">Credit / Debit Card</option>
+            <option value="Netbanking (Razorpay)">Netbanking</option>
+          </select>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close="payModal">Cancel</button>
+        <button type="button" id="btnConfirmPay" class="btn btn-primary">Pay &amp; Raise Exit Servo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>⚙ Pricing &amp; Razorpay Settings</h3>
+        <button class="modal-close" data-close="settingsModal">✕</button>
+      </div>
+      <form id="settingsForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="baseFeeInput">Base Fee (₹)</label>
+            <input type="number" id="baseFeeInput" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="rateInput">Rate per Unit (₹)</label>
+            <input type="number" id="rateInput" min="1" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="unitSelect">Billing Unit</label>
+          <select id="unitSelect">
+            <option value="second">Per Second (Fast Demo Mode)</option>
+            <option value="minute">Per Minute</option>
+            <option value="hour">Per Hour</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="rzpKeyInput">Razorpay Key ID (Optional, e.g. rzp_test_...)</label>
+          <input type="text" id="rzpKeyInput" placeholder="Leave blank to use built-in Razorpay Demo Checkout" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close="settingsModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 5: Tariff Rates Modal -->
+  <div id="tariffModal" class="modal-backdrop hidden">
+    <div class="modal-card tariff-card">
+      <div class="modal-header">
+        <div>
+          <h3>💰 Parking Tariff &amp; Monthly Pass Rates</h3>
+          <p class="subtitle">Transparent slab-based pricing by vehicle category</p>
+        </div>
+        <button class="modal-close" data-close="tariffModal">✕</button>
+      </div>
+      <div class="tariff-table-wrap">
+        <table class="tariff-table">
+          <thead>
+            <tr>
+              <th>Vehicle Type</th>
+              <th>0 – 2 Hrs</th>
+              <th>2 – 6 Hrs</th>
+              <th>6 – 12 Hrs</th>
+              <th>12 – 24 Hrs</th>
+              <th>Monthly Pass</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><div class="veh-cell"><span class="veh-icon">🚲</span><span>Bicycle</span></div></td>
+              <td><span class="price-pill">₹5</span></td>
+              <td><span class="price-pill">₹10</span></td>
+              <td><span class="price-pill">₹15</span></td>
+              <td><span class="price-pill">₹30</span></td>
+              <td><span class="pass-pill">₹200 – ₹300</span></td>
+            </tr>
+            <tr>
+              <td><div class="veh-cell"><span class="veh-icon">🏍️</span><span>Two-Wheeler</span></div></td>
+              <td><span class="price-pill">₹10</span></td>
+              <td><span class="price-pill">₹15</span></td>
+              <td><span class="price-pill">₹20</span></td>
+              <td><span class="price-pill">₹40</span></td>
+              <td><span class="pass-pill">₹360 – ₹600</span></td>
+            </tr>
+            <tr>
+              <td><div class="veh-cell"><span class="veh-icon">🛺</span><span>Auto / E-Rickshaw</span></div></td>
+              <td><span class="price-pill">₹10</span></td>
+              <td><span class="price-pill">₹15</span></td>
+              <td><span class="price-pill">₹20</span></td>
+              <td><span class="price-pill">₹40</span></td>
+              <td><span class="pass-pill">₹720 – ₹1,000</span></td>
+            </tr>
+            <tr class="tariff-row-featured">
+              <td><div class="veh-cell"><span class="veh-icon">🚗</span><span>Car / Private Taxi</span><span class="popular-tag">Popular</span></div></td>
+              <td><span class="price-pill">₹20</span></td>
+              <td><span class="price-pill">₹30</span></td>
+              <td><span class="price-pill">₹40</span></td>
+              <td><span class="price-pill">₹80 – ₹180</span></td>
+              <td><span class="pass-pill">₹1,500 – ₹2,000</span></td>
+            </tr>
+            <tr>
+              <td><div class="veh-cell"><span class="veh-icon">🚐</span><span>Commercial Van / Tempo</span></div></td>
+              <td><span class="price-pill">₹50</span></td>
+              <td><span class="price-pill">₹75</span></td>
+              <td><span class="price-pill">₹100</span></td>
+              <td><span class="price-pill">₹200</span></td>
+              <td><span class="pass-pill">₹5,000</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tariff-footer">
+        <span class="help-text">⚡ Instant UPI / Card / Netbanking checkout via <strong>Razorpay</strong> at the Exit Gate.</span>
+        <button type="button" class="btn btn-primary" data-close="tariffModal">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login Modal (Vehicle Number for User, or Admin) -->
+  <div id="loginOverlay" class="modal-backdrop hidden">
+    <div class="modal-card login-card">
+      <div class="login-header">
+        <div class="brand-icon">P</div>
+        <div>
+          <h2>SmartPark IoT Portal</h2>
+          <p class="subtitle">Enter your Vehicle Number or sign in as Admin</p>
+        </div>
+        <button class="modal-close" data-close="loginOverlay">✕</button>
+      </div>
+
+      <div class="login-tabs">
+        <button type="button" id="tabDriverLogin" class="login-tab active">🚗 Driver / Vehicle</button>
+        <button type="button" id="tabAdminLogin" class="login-tab">🛡 Admin</button>
+      </div>
+
+      <!-- Driver / Vehicle Number Login -->
+      <form id="vehicleLoginForm">
+        <div class="form-group">
+          <label for="loginPlateInput">Vehicle Number Plate *</label>
+          <input type="text" id="loginPlateInput" placeholder="e.g. KA-01-AB-1234" required />
+        </div>
+        <div class="form-group">
+          <label for="loginVehicleType">Vehicle Type (Optional)</label>
+          <select id="loginVehicleType">
+            <option value="Car / Private Taxi" selected>Car / Private Taxi</option>
+            <option value="Two-Wheeler">Two-Wheeler</option>
+            <option value="Auto / E-Rickshaw">Auto / E-Rickshaw</option>
+            <option value="Bicycle">Bicycle</option>
+            <option value="Commercial Van / Tempo">Commercial Van / Tempo</option>
+          </select>
+        </div>
+        <div id="vehicleLoginError" class="login-error hidden"></div>
+        <button type="submit" class="btn btn-primary full-width">Open My Parking Portal</button>
+      </form>
+
+      <!-- Admin Login (No sample credentials displayed) -->
+      <form id="loginForm" class="hidden">
+        <div class="form-group">
+          <label for="loginUsername">Admin Username</label>
+          <input type="text" id="loginUsername" placeholder="Enter admin username" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Admin Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter password" required />
+        </div>
+        <div id="loginError" class="login-error hidden"></div>
+        <button type="submit" class="btn btn-primary full-width">Sign In as Admin</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
