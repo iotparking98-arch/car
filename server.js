@@ -8,8 +8,8 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_FILE = path.join(__dirname, 'parking-data.json');
 
-const DEFAULT_RZP_KEY_ID = process.env.RAZORPAY_KEY_ID || 'rzp_test_TKTk2IuoVuHf8v';
-const DEFAULT_RZP_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || 'Ds3zr8o025nQPWke7yO41RPa';
+const DEFAULT_RZP_KEY_ID = process.env.RAZORPAY_KEY_ID || 'rzp_test_UBXBmLU6DtUqqu';
+const DEFAULT_RZP_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || 'XXUNET2BmD1hi7lyajMQYQo2';
 
 const USERS = {
   admin: { password: process.env.ADMIN_PASSWORD || 'admin123', role: 'admin', name: 'Admin' },
