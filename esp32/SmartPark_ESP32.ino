@@ -22,9 +22,8 @@
 const char* WIFI_SSID     = "YOUR_WIFI_NAME";
 const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
 
-// Use your Render URL (e.g. "https://your-app.onrender.com")
-// or local PC IP (e.g. "http://192.168.1.100:3000")
-const char* SERVER_URL    = "https://YOUR_RENDER_APP.onrender.com";
+// Live Render deployment URL
+const char* SERVER_URL    = "https://car-rcs1.onrender.com";
 
 // ==================== 2. PIN DEFINITIONS ====================
 // Ultrasonic Sensor (HC-SR04)
