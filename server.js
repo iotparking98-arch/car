@@ -49,6 +49,7 @@ let state = {
     timestamp: 0,
   },
   incomingCar: null,       // Car registered at entry gate, waiting to park in a slot
+  vehicles: {},            // Registered vehicles & wallets: { [plate]: { plate, owner, phone, vehicleType, walletBalance, registeredAt } }
   records: [],             // Completed parking & payment records
   totalRevenue: 0,
   pricing: {
@@ -66,6 +67,7 @@ function loadPersistedData() {
     if (fs.existsSync(DATA_FILE)) {
       const raw = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
       if (Array.isArray(raw.records)) state.records = raw.records;
+      if (raw.vehicles && typeof raw.vehicles === 'object') state.vehicles = raw.vehicles;
       if (typeof raw.totalRevenue === 'number') state.totalRevenue = raw.totalRevenue;
       if (raw.pricing) state.pricing = { ...state.pricing, ...raw.pricing };
       if (typeof raw.razorpayKeyId === 'string' && raw.razorpayKeyId.trim()) {
@@ -81,6 +83,7 @@ function savePersistedData() {
   try {
     const payload = {
       records: state.records.slice(0, 100),
+      vehicles: state.vehicles,
       totalRevenue: state.totalRevenue,
       pricing: state.pricing,
       razorpayKeyId: state.razorpayKeyId,
@@ -289,13 +292,15 @@ const server = http.createServer(async (req, res) => {
       const body = await parseBody(req);
       const plate = String(body.plate || '').trim().toUpperCase();
       if (plate && body.mode !== 'admin') {
+        const isRegistered = Boolean(state.vehicles[plate]);
         const isParked = state.slots.some(
           (s) => s.irOccupied && s.vehicle && s.vehicle.plate === plate
         );
         const isIncoming = state.incomingCar && state.incomingCar.plate === plate;
-        if (!isParked && !isIncoming) {
+        if (!isRegistered && !isParked && !isIncoming) {
           return sendJson(res, 401, {
-            error: `Vehicle "${plate}" has not entered the parking lot yet. Please complete vehicle entry at the inlet gate first.`,
+            error: `Vehicle "${plate}" is not registered yet. Please register with ₹100 advance or enter at the inlet gate first.`,
+            needsRegistration: true,
           });
         }
         return sendJson(res, 200, {
@@ -303,6 +308,8 @@ const server = http.createServer(async (req, res) => {
           role: 'user',
           plate,
           name: plate,
+          registered: isRegistered,
+          walletBalance: state.vehicles[plate]?.walletBalance ?? 0,
         });
       }
 
@@ -317,6 +324,96 @@ const server = http.createServer(async (req, res) => {
         username,
         role: account.role,
         name: account.name,
+      });
+    }
+
+    // 0b. Check if vehicle is registered & wallet balance
+    if (req.method === 'GET' && urlPath === '/api/vehicle/check') {
+      const u = new URL(req.url, 'http://localhost');
+      const plate = String(u.searchParams.get('plate') || '').trim().toUpperCase();
+      const veh = plate ? state.vehicles[plate] : null;
+      return sendJson(res, 200, {
+        plate,
+        registered: Boolean(veh),
+        walletBalance: veh ? veh.walletBalance : 0,
+        advanceRequired: veh ? 0 : 100,
+        vehicle: veh || null,
+      });
+    }
+
+    // 0c. Create Razorpay Order for ₹100 Registration Advance
+    if (req.method === 'POST' && urlPath === '/api/razorpay/advance-order') {
+      const body = await parseBody(req);
+      const plate = String(body.plate || 'VEHICLE').trim().toUpperCase();
+      const amountRupees = 100;
+      try {
+        const order = await createRazorpayOrder(amountRupees, `adv_${plate}_${Date.now()}`);
+        return sendJson(res, 200, {
+          keyId: state.razorpayKeyId,
+          orderId: order.id,
+          amount: order.amount,
+          amountRupees,
+          currency: order.currency,
+        });
+      } catch (err) {
+        return sendJson(res, 200, {
+          keyId: state.razorpayKeyId,
+          orderId: null,
+          amount: 10000,
+          amountRupees,
+          currency: 'INR',
+          fallback: true,
+        });
+      }
+    }
+
+    // 0d. Register vehicle with ₹100 advance (skipped if already registered)
+    if (req.method === 'POST' && urlPath === '/api/vehicle/register') {
+      const body = await parseBody(req);
+      const plate = String(body.plate || '').trim().toUpperCase();
+      if (!plate) {
+        return sendJson(res, 400, { error: 'Vehicle number plate is required.' });
+      }
+      if (state.vehicles[plate]) {
+        return sendJson(res, 200, {
+          alreadyRegistered: true,
+          advanceCharged: 0,
+          message: `Vehicle ${plate} is already registered! Wallet balance: ₹${state.vehicles[plate].walletBalance}.`,
+          vehicle: state.vehicles[plate],
+          state: getPublicState(),
+        });
+      }
+
+      if (body.razorpay_order_id && body.razorpay_payment_id && body.razorpay_signature) {
+        const expected = crypto
+          .createHmac('sha256', state.razorpayKeySecret)
+          .update(`${body.razorpay_order_id}|${body.razorpay_payment_id}`)
+          .digest('hex');
+        if (expected !== body.razorpay_signature) {
+          return sendJson(res, 400, { error: 'Razorpay signature verification failed!' });
+        }
+      }
+
+      const now = Date.now();
+      const veh = {
+        plate,
+        owner: String(body.owner || '').trim() || 'Guest Driver',
+        phone: String(body.phone || '').trim(),
+        vehicleType: String(body.vehicleType || 'Car / Private Taxi').trim(),
+        walletBalance: 100,
+        advancePaid: 100,
+        registeredAt: now,
+        lastPaymentId: body.paymentId || `adv_rzp_${Math.random().toString(36).slice(2, 10)}`,
+      };
+      state.vehicles[plate] = veh;
+      savePersistedData();
+
+      return sendJson(res, 200, {
+        alreadyRegistered: false,
+        advanceCharged: 100,
+        message: `Vehicle ${plate} registered! ₹100 advance credited to wallet.`,
+        vehicle: veh,
+        state: getPublicState(),
       });
     }
 
@@ -403,8 +500,38 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: 'Vehicle plate number is required.' });
       }
 
+      // Check registration & ₹100 advance rule
+      let registeredVeh = state.vehicles[plate];
+      if (!registeredVeh) {
+        if (!body.advancePaid) {
+          return sendJson(res, 402, {
+            needsAdvance: true,
+            advanceAmount: 100,
+            error: `Vehicle ${plate} is not registered yet. Please pay ₹100 advance to register & enter.`,
+          });
+        }
+        registeredVeh = {
+          plate,
+          owner: owner || 'Guest Driver',
+          phone,
+          vehicleType,
+          walletBalance: 100,
+          advancePaid: 100,
+          registeredAt: Date.now(),
+          lastPaymentId: body.advancePaymentId || `adv_rzp_${Math.random().toString(36).slice(2, 10)}`,
+        };
+        state.vehicles[plate] = registeredVeh;
+        savePersistedData();
+      }
+
       const now = Date.now();
-      const car = { plate, owner: owner || 'Guest Driver', phone, vehicleType, entryTime: now };
+      const car = {
+        plate,
+        owner: owner || registeredVeh.owner || 'Guest Driver',
+        phone: phone || registeredVeh.phone || '',
+        vehicleType: vehicleType || registeredVeh.vehicleType || 'Car / Private Taxi',
+        entryTime: now,
+      };
 
       // Open entry servo after valid entry
       state.entryServo = 'OPEN';
@@ -472,7 +599,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, getPublicState());
     }
 
-    // 5b. Create Razorpay Order for Exit Gate
+    // 5b. Create Razorpay Order for Exit Gate (accounts for Wallet Balance)
     if (req.method === 'POST' && urlPath === '/api/razorpay/order') {
       const body = await parseBody(req);
       const slotId = Number(body.slotId);
@@ -481,22 +608,46 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: 'Slot is not currently occupied.' });
       }
       const { amount } = calculateFee(slot.occupiedSince, Date.now(), slot.vehicle?.vehicleType);
-      try {
-        const order = await createRazorpayOrder(amount, `slot_${slot.name}_${Date.now()}`);
+      const plate = slot.vehicle?.plate;
+      const walletBalance = (plate && state.vehicles[plate]) ? state.vehicles[plate].walletBalance : 0;
+      const walletUsed = Math.min(walletBalance, amount);
+      const extraRupees = Math.max(0, amount - walletUsed);
+
+      if (extraRupees === 0) {
         return sendJson(res, 200, {
+          coveredByWallet: true,
+          walletBalance,
+          walletUsed,
+          walletBalanceAfter: walletBalance - walletUsed,
+          amountRupees: amount,
+          extraRupees: 0,
+        });
+      }
+
+      try {
+        const order = await createRazorpayOrder(extraRupees, `slot_${slot.name}_${Date.now()}`);
+        return sendJson(res, 200, {
+          coveredByWallet: false,
+          walletBalance,
+          walletUsed,
           keyId: state.razorpayKeyId,
           orderId: order.id,
           amount: order.amount,
           amountRupees: amount,
+          extraRupees,
           currency: order.currency,
         });
       } catch (err) {
         console.warn('Razorpay Order API fallback:', err.message);
         return sendJson(res, 200, {
+          coveredByWallet: false,
+          walletBalance,
+          walletUsed,
           keyId: state.razorpayKeyId,
           orderId: null,
-          amount: Math.max(100, Math.round(amount * 100)),
+          amount: Math.max(100, Math.round(extraRupees * 100)),
           amountRupees: amount,
+          extraRupees,
           currency: 'INR',
           fallback: true,
           warning: err.message,
@@ -504,7 +655,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // 6. Pay at Exit Gate via Razorpay & open Exit Servo
+    // 6. Pay at Exit Gate (deducts from Wallet first, Razorpay for any excess) & open Exit Servo
     if (req.method === 'POST' && urlPath === '/api/exit/pay') {
       const body = await parseBody(req);
       const slotId = Number(body.slotId);
@@ -532,19 +683,38 @@ const server = http.createServer(async (req, res) => {
       );
       const finalAmount = typeof body.amount === 'number' && body.amount > 0 ? body.amount : amount;
 
+      const plate = slot.vehicle?.plate || `SLOT-${slot.name}`;
+      const veh = state.vehicles[plate];
+      let walletUsed = 0;
+      let walletBalanceAfter = 0;
+      let extraPaid = finalAmount;
+
+      if (veh) {
+        walletUsed = Math.min(veh.walletBalance, finalAmount);
+        veh.walletBalance = Math.max(0, veh.walletBalance - walletUsed);
+        walletBalanceAfter = veh.walletBalance;
+        extraPaid = Math.max(0, finalAmount - walletUsed);
+      }
+
       const record = {
         id: `TXN-${now}`,
-        plate: slot.vehicle?.plate || `SLOT-${slot.name}`,
+        plate,
         owner: slot.vehicle?.owner || 'Guest',
-        vehicleType: slot.vehicle?.vehicleType || 'Car',
+        vehicleType: slot.vehicle?.vehicleType || 'Car / Private Taxi',
         slotId: slot.id,
         slotName: slot.name,
         entryTime: slot.occupiedSince,
         exitTime: now,
         durationSec,
         amount: finalAmount,
-        paymentId: body.paymentId || `pay_rzp_${Math.random().toString(36).slice(2, 10)}`,
-        paymentMethod: body.paymentMethod || 'Razorpay',
+        walletUsed,
+        extraPaid,
+        walletBalanceAfter,
+        paymentId:
+          extraPaid === 0
+            ? `wallet_${String(now).slice(-6)}`
+            : body.paymentId || `pay_rzp_${Math.random().toString(36).slice(2, 10)}`,
+        paymentMethod: extraPaid === 0 ? 'Wallet (Advance)' : body.paymentMethod || 'Razorpay',
         status: 'PAID',
       };
 
@@ -560,9 +730,14 @@ const server = http.createServer(async (req, res) => {
       state.lastUpdated = now;
       savePersistedData();
 
+      const walletMsg = veh
+        ? ` Deducted ₹${walletUsed} from wallet. Remaining wallet balance: ₹${walletBalanceAfter}.`
+        : '';
+
       return sendJson(res, 200, {
-        message: `Payment of ₹${finalAmount} successful! Exit servo is OPEN.`,
+        message: `Exit cleared (Total ₹${finalAmount}).${walletMsg} Exit servo is OPEN.`,
         record,
+        walletBalance: walletBalanceAfter,
         state: getPublicState(),
       });
     }
