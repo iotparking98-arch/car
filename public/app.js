@@ -345,6 +345,10 @@ function renderUserPortal(state) {
   const plate = currentAuth.plate;
   el('userPlateTitle').textContent = plate;
 
+  const regVeh = state.vehicles ? state.vehicles[plate] : null;
+  const walletBal = regVeh ? regVeh.walletBalance : 0;
+  el('userWalletBadge').textContent = `Wallet: ₹${walletBal}`;
+
   const mySlot = state.slots.find((s) => s.irOccupied && s.vehicle?.plate === plate);
   const badge = el('userParkBadge');
   const parkedBox = el('userParkedDetails');
@@ -422,6 +426,31 @@ function renderUserPortal(state) {
   }
 }
 
+async function collectAdvanceViaRazorpay(plate, owner = '') {
+  const keyId = currentState?.razorpayKeyId;
+  if (keyId && typeof window.Razorpay === 'function') {
+    const orderInfo = await api('/api/razorpay/advance-order', 'POST', { plate });
+    return new Promise((resolve, reject) => {
+      const options = {
+        key: orderInfo.keyId || keyId,
+        amount: orderInfo.amount || 10000,
+        currency: orderInfo.currency || 'INR',
+        name: 'SmartPark IoT',
+        description: `₹100 Registration Advance for ${plate}`,
+        handler: (response) => resolve(response),
+        prefill: { name: owner || plate },
+        theme: { color: '#2563eb' },
+        modal: { ondismiss: () => reject(new Error('Advance payment cancelled')) },
+      };
+      if (orderInfo.orderId) options.order_id = orderInfo.orderId;
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', (resp) => reject(new Error(resp.error?.description || 'Payment failed')));
+      rzp.open();
+    });
+  }
+  return { razorpay_payment_id: `adv_demo_${Math.random().toString(36).slice(2, 10)}` };
+}
+
 async function parkUserVehicleInSlot(slotId) {
   if (!currentAuth || currentAuth.role !== 'user') return;
   try {
@@ -431,10 +460,27 @@ async function parkUserVehicleInSlot(slotId) {
       slotId,
     });
     renderState(res.state);
+    triggerCarEntryAnimation();
     showToast(res.message);
   } catch (err) {
     if (err.status === 409) openModal('fullModal');
-    else showToast(err.message);
+    else if (err.status === 402) {
+      try {
+        const payResp = await collectAdvanceViaRazorpay(currentAuth.plate);
+        const retry = await api('/api/entry', 'POST', {
+          plate: currentAuth.plate,
+          vehicleType: currentAuth.vehicleType || 'Car / Private Taxi',
+          slotId,
+          advancePaid: true,
+          advancePaymentId: payResp.razorpay_payment_id,
+        });
+        renderState(retry.state);
+        triggerCarEntryAnimation();
+        showToast(retry.message);
+      } catch (payErr) {
+        showToast(payErr.message);
+      }
+    } else showToast(err.message);
   }
 }
 
@@ -483,18 +529,34 @@ function openPayModal(slotId) {
   if (!slot || !slot.irOccupied) return;
   activePaySlotId = slotId;
 
+  const plate = slot.vehicle?.plate;
+  const regVeh = (plate && currentState.vehicles) ? currentState.vehicles[plate] : null;
+  const walletBal = regVeh ? regVeh.walletBalance : 0;
+  const fee = slot.currentAmount;
+  const walletUsed = Math.min(walletBal, fee);
+  const extraDue = Math.max(0, fee - walletUsed);
+  const walletAfter = Math.max(0, walletBal - walletUsed);
+
   el('billSummary').innerHTML = `
     <div class="bill-row"><span>Slot</span><strong>${slot.name}</strong></div>
-    <div class="bill-row"><span>Vehicle Plate</span><strong>${slot.vehicle?.plate || 'N/A'}</strong></div>
+    <div class="bill-row"><span>Vehicle Plate</span><strong>${plate || 'N/A'}</strong></div>
     <div class="bill-row"><span>Vehicle Type</span><span>${slot.vehicle?.vehicleType || 'Car / Private Taxi'}</span></div>
-    <div class="bill-row"><span>Driver</span><span>${slot.vehicle?.owner || 'Guest'}</span></div>
     <div class="bill-row"><span>Duration</span><strong>${formatDuration(slot.durationSec)}</strong></div>
-    <div class="bill-row bill-total"><span>Total Payable</span><span>₹${slot.currentAmount}</span></div>
+    <div class="bill-row"><span>Parking Fee</span><strong>₹${fee}</strong></div>
+    ${regVeh ? `
+      <div class="bill-row"><span>Wallet Balance</span><strong class="text-amber">₹${walletBal}</strong></div>
+      <div class="bill-row"><span>Deducted from Wallet</span><strong class="text-green">- ₹${walletUsed}</strong></div>
+      <div class="bill-row"><span>Balance Credited Back to Wallet</span><strong class="text-blue">₹${walletAfter}</strong></div>
+    ` : ''}
+    <div class="bill-row bill-total"><span>Net Payable Now</span><span>₹${extraDue}</span></div>
   `;
 
   const hasLiveKey = Boolean(currentState.razorpayKeyId);
-  el('rzpModeBadge').textContent = hasLiveKey ? 'Razorpay Live/Test Key' : 'Demo Checkout';
-  el('razorpaySimBox').classList.toggle('hidden', hasLiveKey);
+  el('rzpModeBadge').textContent = extraDue === 0 ? 'Wallet Settlement' : (hasLiveKey ? 'Razorpay Live/Test Key' : 'Demo Checkout');
+  el('razorpaySimBox').classList.toggle('hidden', hasLiveKey || extraDue === 0);
+  el('btnConfirmPay').textContent = extraDue === 0
+    ? `Pay ₹${walletUsed} from Wallet & Raise Exit Servo`
+    : `Pay ₹${extraDue} via Razorpay & Raise Exit Servo`;
 
   openModal('payModal');
 }
@@ -538,15 +600,20 @@ el('btnConfirmPay').addEventListener('click', async () => {
   if (!slot) return;
 
   const keyId = currentState.razorpayKeyId;
-  if (keyId && typeof window.Razorpay === 'function') {
-    try {
-      const orderInfo = await api('/api/razorpay/order', 'POST', { slotId: slot.id });
+  try {
+    const orderInfo = await api('/api/razorpay/order', 'POST', { slotId: slot.id });
+    if (orderInfo.coveredByWallet || orderInfo.extraRupees === 0) {
+      completePayment(slot.id, orderInfo.amountRupees || slot.currentAmount, `wallet_${Date.now()}`, 'Wallet (Advance)');
+      return;
+    }
+
+    if (keyId && typeof window.Razorpay === 'function') {
       const options = {
         key: orderInfo.keyId || keyId,
         amount: orderInfo.amount,
         currency: orderInfo.currency || 'INR',
         name: 'SmartPark IoT',
-        description: `Parking Fee for ${slot.vehicle?.plate || slot.name}`,
+        description: `Balance Parking Fee for ${slot.vehicle?.plate || slot.name}`,
         handler: function (response) {
           completePayment(
             slot.id,
@@ -572,10 +639,10 @@ el('btnConfirmPay').addEventListener('click', async () => {
       });
       rzp.open();
       return;
-    } catch (err) {
-      showToast(`Razorpay init error: ${err.message}`);
-      return;
     }
+  } catch (err) {
+    showToast(`Razorpay init error: ${err.message}`);
+    return;
   }
 
   const method = el('rzpMethodSelect').value;
@@ -583,24 +650,70 @@ el('btnConfirmPay').addEventListener('click', async () => {
   completePayment(slot.id, slot.currentAmount, simId, method);
 });
 
+// Live check vehicle registration status in Entry Modal
+async function refreshEntryRegStatus() {
+  const plate = el('plateInput').value.trim().toUpperCase();
+  const pill = el('entryRegStatus');
+  const btn = el('btnEntrySubmit');
+  if (!plate) {
+    pill.classList.add('hidden');
+    btn.textContent = 'Approve Entry & Open Servo';
+    return;
+  }
+  try {
+    const info = await api(`/api/vehicle/check?plate=${encodeURIComponent(plate)}`);
+    pill.classList.remove('hidden');
+    if (info.registered) {
+      pill.textContent = `✅ Registered Vehicle (Wallet: ₹${info.walletBalance}) — No ₹100 advance needed`;
+      btn.textContent = 'Approve Entry & Open Servo';
+    } else {
+      pill.textContent = '🆕 New Vehicle — ₹100 advance required (credited to wallet)';
+      btn.textContent = 'Pay ₹100 Advance & Open Servo';
+    }
+  } catch {
+    pill.classList.add('hidden');
+  }
+}
+el('plateInput').addEventListener('blur', refreshEntryRegStatus);
+
 // Entry Form Submit
 el('entryForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const payload = {
+    plate: el('plateInput').value,
+    owner: el('ownerInput').value,
+    phone: el('phoneInput').value,
+    vehicleType: el('typeInput').value,
+    slotId: el('slotSelect').value ? Number(el('slotSelect').value) : null,
+  };
   try {
-    const payload = {
-      plate: el('plateInput').value,
-      owner: el('ownerInput').value,
-      phone: el('phoneInput').value,
-      vehicleType: el('typeInput').value,
-      slotId: el('slotSelect').value ? Number(el('slotSelect').value) : null,
-    };
     const res = await api('/api/entry', 'POST', payload);
     closeModal('entryModal');
     el('entryForm').reset();
+    el('entryRegStatus').classList.add('hidden');
     renderState(res.state);
     triggerCarEntryAnimation();
     showToast(res.message);
   } catch (err) {
+    if (err.status === 402 && err.data?.needsAdvance) {
+      try {
+        const payResp = await collectAdvanceViaRazorpay(payload.plate, payload.owner);
+        const retry = await api('/api/entry', 'POST', {
+          ...payload,
+          advancePaid: true,
+          advancePaymentId: payResp.razorpay_payment_id,
+        });
+        closeModal('entryModal');
+        el('entryForm').reset();
+        el('entryRegStatus').classList.add('hidden');
+        renderState(retry.state);
+        triggerCarEntryAnimation();
+        showToast(retry.message);
+      } catch (payErr) {
+        showToast(payErr.message);
+      }
+      return;
+    }
     closeModal('entryModal');
     if (err.status === 409) {
       openModal('fullModal');
@@ -703,22 +816,19 @@ el('btnAdminExitClose').addEventListener('click', async () => {
   showToast('Admin closed Exit Servo');
 });
 
-// Landing Page -> Open Login Modal
+// Landing Page -> Open Login / Register Modal
 function openLoginModal(tab) {
-  if (tab === 'admin') {
-    el('tabAdminLogin').classList.add('active');
-    el('tabDriverLogin').classList.remove('active');
-    el('loginForm').classList.remove('hidden');
-    el('vehicleLoginForm').classList.add('hidden');
-  } else {
-    el('tabDriverLogin').classList.add('active');
-    el('tabAdminLogin').classList.remove('active');
-    el('vehicleLoginForm').classList.remove('hidden');
-    el('loginForm').classList.add('hidden');
-  }
+  el('tabDriverLogin').classList.toggle('active', tab === 'driver');
+  el('tabRegisterVehicle').classList.toggle('active', tab === 'register');
+  el('tabAdminLogin').classList.toggle('active', tab === 'admin');
+  el('vehicleLoginForm').classList.toggle('hidden', tab !== 'driver');
+  el('registerVehicleForm').classList.toggle('hidden', tab !== 'register');
+  el('loginForm').classList.toggle('hidden', tab !== 'admin');
   openModal('loginOverlay');
 }
 
+el('btnOpenRegister').addEventListener('click', () => openLoginModal('register'));
+el('btnHeroRegister').addEventListener('click', () => openLoginModal('register'));
 el('btnOpenDriverLogin').addEventListener('click', () => openLoginModal('driver'));
 el('btnHeroDriver').addEventListener('click', () => openLoginModal('driver'));
 el('btnOpenAdminLogin').addEventListener('click', () => openLoginModal('admin'));
@@ -726,7 +836,40 @@ el('btnHeroAdmin').addEventListener('click', () => openLoginModal('admin'));
 
 // Login Tabs & Handlers
 el('tabDriverLogin').addEventListener('click', () => openLoginModal('driver'));
+el('tabRegisterVehicle').addEventListener('click', () => openLoginModal('register'));
 el('tabAdminLogin').addEventListener('click', () => openLoginModal('admin'));
+
+el('registerVehicleForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  el('regError').classList.add('hidden');
+  const plate = el('regPlateInput').value.trim().toUpperCase();
+  const owner = el('regOwnerInput').value.trim();
+  const vehicleType = el('regTypeInput').value;
+  try {
+    const check = await api(`/api/vehicle/check?plate=${encodeURIComponent(plate)}`);
+    if (check.registered) {
+      showToast(`Already registered! Wallet: ₹${check.walletBalance}. Opening portal...`);
+      await performVehicleLogin(plate, vehicleType);
+      return;
+    }
+    const payResp = await collectAdvanceViaRazorpay(plate, owner);
+    const regRes = await api('/api/vehicle/register', 'POST', {
+      plate,
+      owner,
+      vehicleType,
+      paymentId: payResp.razorpay_payment_id,
+      razorpay_order_id: payResp.razorpay_order_id,
+      razorpay_payment_id: payResp.razorpay_payment_id,
+      razorpay_signature: payResp.razorpay_signature,
+    });
+    if (regRes.state) renderState(regRes.state);
+    showToast(regRes.message);
+    await performVehicleLogin(plate, vehicleType);
+  } catch (err) {
+    el('regError').textContent = err.message;
+    el('regError').classList.remove('hidden');
+  }
+});
 
 el('vehicleLoginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
