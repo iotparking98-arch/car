@@ -21,6 +21,7 @@
       <div class="landing-nav-links">
         <a href="#featuresSection">Features</a>
         <a href="#tariffSection">Tariff Rates</a>
+        <button id="btnOpenRegister" class="btn btn-secondary">📝 Register Vehicle</button>
         <button id="btnOpenDriverLogin" class="btn btn-secondary">🚗 Driver Login</button>
         <button id="btnOpenAdminLogin" class="btn btn-primary">🛡 Admin Login</button>
       </div>
@@ -34,8 +35,9 @@
           Real-time 4×4 slot detection using 8 IR sensors, automated ultrasonic (&lt;30 cm) entry gate control, live duration billing by vehicle category, and instant Razorpay checkout at the exit barrier.
         </p>
         <div class="hero-cta">
-          <button id="btnHeroDriver" class="btn btn-primary btn-lg">🚗 Open Driver Portal</button>
-          <button id="btnHeroAdmin" class="btn btn-secondary btn-lg">🛡 Admin Control Center</button>
+          <button id="btnHeroRegister" class="btn btn-primary btn-lg">📝 Register Vehicle (₹100 Advance)</button>
+          <button id="btnHeroDriver" class="btn btn-secondary btn-lg">🚗 Driver Portal</button>
+          <button id="btnHeroAdmin" class="btn btn-secondary btn-lg">🛡 Admin Console</button>
         </div>
         <div class="hero-stats">
           <div class="hero-stat"><strong>8 Bays</strong><span>4×4 IR Monitored</span></div>
@@ -192,7 +194,10 @@
               <span class="kpi-label">My Vehicle</span>
               <h2 id="userPlateTitle" class="user-plate-title">—</h2>
             </div>
-            <span id="userParkBadge" class="user-park-badge">Checking...</span>
+            <div class="user-top-badges">
+              <span id="userWalletBadge" class="user-wallet-badge">Wallet: ₹0</span>
+              <span id="userParkBadge" class="user-park-badge">Checking...</span>
+            </div>
           </div>
 
           <div id="userParkedDetails" class="user-parked-details hidden">
@@ -458,9 +463,10 @@
             </select>
           </div>
         </div>
+        <div id="entryRegStatus" class="reg-status-pill hidden"></div>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" data-close="entryModal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Approve Entry &amp; Open Servo</button>
+          <button type="submit" id="btnEntrySubmit" class="btn btn-primary">Approve Entry &amp; Open Servo</button>
         </div>
       </form>
     </div>
@@ -636,8 +642,9 @@
         <button class="modal-close" data-close="loginOverlay">✕</button>
       </div>
 
-      <div class="login-tabs">
-        <button type="button" id="tabDriverLogin" class="login-tab active">🚗 Driver / Vehicle</button>
+      <div class="login-tabs login-tabs-3">
+        <button type="button" id="tabDriverLogin" class="login-tab active">🚗 Driver Login</button>
+        <button type="button" id="tabRegisterVehicle" class="login-tab">📝 Register (₹100)</button>
         <button type="button" id="tabAdminLogin" class="login-tab">🛡 Admin</button>
       </div>
 
@@ -659,6 +666,36 @@
         </div>
         <div id="vehicleLoginError" class="login-error hidden"></div>
         <button type="submit" class="btn btn-primary full-width">Open My Parking Portal</button>
+      </form>
+
+      <!-- Register New Vehicle (₹100 Advance -> Wallet) -->
+      <form id="registerVehicleForm" class="hidden">
+        <div class="form-group">
+          <label for="regPlateInput">Vehicle Number Plate *</label>
+          <input type="text" id="regPlateInput" placeholder="e.g. KA-01-AB-1234" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="regOwnerInput">Owner Name (Optional)</label>
+            <input type="text" id="regOwnerInput" placeholder="Optional" />
+          </div>
+          <div class="form-group">
+            <label for="regTypeInput">Vehicle Type (Optional)</label>
+            <select id="regTypeInput">
+              <option value="Car / Private Taxi" selected>Car / Private Taxi</option>
+              <option value="Two-Wheeler">Two-Wheeler</option>
+              <option value="Auto / E-Rickshaw">Auto / E-Rickshaw</option>
+              <option value="Bicycle">Bicycle</option>
+              <option value="Commercial Van / Tempo">Commercial Van / Tempo</option>
+            </select>
+          </div>
+        </div>
+        <div class="wallet-info-box">
+          <span>💰 One-time Registration Advance: <strong>₹100</strong></span>
+          <p class="help-text">Credited to your wallet. At exit, parking fee is deducted &amp; balance stays in your wallet for future visits!</p>
+        </div>
+        <div id="regError" class="login-error hidden"></div>
+        <button type="submit" class="btn btn-primary full-width">Pay ₹100 Advance &amp; Register</button>
       </form>
 
       <!-- Admin Login (No sample credentials displayed) -->
